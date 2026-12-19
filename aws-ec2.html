@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows Server on AWS EC2 | Joel Elisha Tabji</title>
+<meta name="description" content="Joel Tabji documents an EC2 Windows Server lab, a reverse DNS repair and separate RDP and SSH connectivity tests.">
+<link rel="icon" href="tabji-tech.webp"><link rel="stylesheet" href="styles.css">
+<style>
+.wrap{width:min(810px,90%);margin:auto}header{background:var(--navy);color:white;padding:25px 0 36px}nav,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav strong{display:flex;align-items:center;gap:10px}nav img{border-radius:8px}nav a,.topic{color:var(--teal)}.topic{margin:40px 0 12px;font-size:13px;font-weight:bold;letter-spacing:1.4px}
+header h1{font-size:clamp(33px,5vw,53px);line-height:1.08;letter-spacing:-1.4px;margin:0 0 18px;color:white}
+header p{font-size:18px;color:#dae9ef;margin:0}main{font-size:17px}section{margin:38px 0}h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.65px;line-height:1.18;margin:0 0 14px}h2 span{font-size:15px;display:block;margin-bottom:9px;color:#146250}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px;background:#e3eee9;border-radius:14px;padding:20px;margin:24px 0}dt{font-size:14px;font-weight:bold;color:#155441}dd{margin:4px 0 0;font-size:16px}
+figure{margin:22px 0 30px;background:white;border:1px solid #cfddd7;border-radius:13px;overflow:hidden;break-inside:avoid}
+figure a{display:block;padding:15px 15px 0;text-align:center}figure a:focus-visible{outline-offset:-4px}figure img{display:block;max-width:100%;height:auto;margin:auto}figure a span{display:block;color:#11644e;text-align:right;font-size:14px;margin:8px 0;text-decoration:underline}figcaption{padding:14px 18px;font-size:16px;background:#eaf1ee}code{overflow-wrap:anywhere;font-size:.92em}pre{white-space:pre-wrap;padding:16px;background:#132d3c;color:#aff5dc;border-radius:10px;font-size:16px}footer{padding:24px 0;border-top:1px solid #becfc7}footer a{color:#105a49;font-weight:bold}nav a:hover,footer a:hover{text-decoration:underline}
+figure img{background:#0d0d0d} .result{padding:18px 22px;border-left:4px solid #146250;background:#e3eee9} .result p{margin:5px 0} </style></head><body>
+<header><div class="wrap"><nav><strong><img src="tabji-tech.webp" width="38" height="38" alt="">Tabji27</strong><a href="./#projects">← Back to projects</a></nav>
+<p class="topic">CLOUD LAB &nbsp; / &nbsp; AWS EC2</p>
+<h1>Windows Server on AWS</h1>
+<p>I built a domain controller on an Amazon EC2 instance and investigated two problems. DNS could not find the server’s name from its IP address, and my laptop could reach Remote Desktop but not SSH.</p></div></header>
+<main class="wrap">
+<dl><div><dt>Platform</dt><dd>Amazon EC2<br>Windows Server 2022</dd></div><div><dt>Directory services</dt><dd>Active Directory<br>DNS Manager</dd></div><div><dt>Diagnostics</dt><dd>PowerShell<br>nslookup and dcdiag</dd></div></dl>
+<section><h2><span>01 &nbsp; / &nbsp; SERVER SETUP</span>Checking the domain controller</h2>
+<p>I launched a Windows Server instance, connected through Remote Desktop and promoted the server to a domain controller. I ran <code>Get-ADDomainController</code> to check which domain the server belonged to and whether the controller was enabled.</p>
+<p>These two excerpts come from one PowerShell screenshot taken on 21 November 2026. They show my earlier <code>jet27.local</code> lab. I used <code>tab27.local</code> in the later DNS tests below.</p>
+<figure><a href="lab/ec2-controller.png"><img src="lab/ec2-controller.png" width="659" height="157" alt="Get-ADDomainController returns Enabled True and HostName DC01.jet27.local"><span>Open controller details ↗</span></a><figcaption>The controller was enabled and its full hostname matched the earlier lab domain.</figcaption></figure>
+<figure><a href="lab/ec2-server.png"><img src="lab/ec2-server.png" width="638" height="66" alt="PowerShell reports Windows Server 2022 Datacenter, build 20348"><span>Open server details ↗</span></a><figcaption>The same output identified the Windows Server edition and build.</figcaption></figure></section>
+<section><h2><span>02 &nbsp; / &nbsp; REVERSE DNS</span>Why did the IP address return no name?</h2>
+<p>The DNS server already had a forward zone for <code>tab27.local</code>. When I asked it to look up the server’s private address, I got this result.</p>
+<pre><code>nslookup 172.31.46.148
+
+*** localhost can't find 172.31.46.148: Non-existent domain</code></pre>
+<p>A forward lookup maps a name to an address. The reverse lookup needed a separate pointer record, called a PTR. I configured the reverse lookup zone <code>46.31.172.in-addr.arpa</code> in DNS Manager and checked the entry for host <code>148</code>.</p>
+<div class="result"><strong>Retest</strong><p>I repeated the query and confirmed that the address resolved to the server’s name. The server was <code>DC01.tab27.local</code>.</p></div></section>
+<section><h2><span>03 &nbsp; / &nbsp; DNS HEALTH</span>A passing test with a warning</h2>
+<p>I ran <code>dcdiag /test:dns</code> on the domain controller. The domain passed the DNS test, but the diagnostic flagged dynamic addressing on the network adapter.</p>
+<pre><code>Warning: Adapter [identifier omitted] has dynamic IP address (can be a misconfiguration)
+
+......................... tab27.local passed test DNS</code></pre>
+<p>I kept the warning in my notes. I did not record a later test showing it had cleared.</p></section>
+<section><h2><span>04 &nbsp; / &nbsp; REMOTE ACCESS</span>Remote Desktop worked. Why did SSH fail?</h2>
+<p>I started the OpenSSH Server service on the instance, set it to start automatically and confirmed it was running. I then tested both connections from my laptop.</p>
+<dl><div><dt>Remote Desktop · TCP 3389</dt><dd>Connection succeeded</dd></div><div><dt>SSH · TCP 22</dt><dd>Initial connection failed</dd></div></dl>
+<p>The successful Remote Desktop test showed that my laptop could reach the instance on one port. It told me nothing about port 22. I checked the EC2 security group and added an inbound SSH rule restricted to my own public IP address.</p>
+<div class="result"><strong>What remained open</strong><p>I would repeat the port 22 test and then verify an authenticated SSH session. My notes do not confirm either result after the rule change.</p></div>
+<p><strong>What I took away:</strong> I now separate name resolution, network connectivity and login checks. A passing result at one stage helps me choose the next test.</p></section></main>
+<footer><div class="wrap"><a href="./#projects">← All projects</a><span>Joel Elisha Tabji</span></div></footer></body></html>

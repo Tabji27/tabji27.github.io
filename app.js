@@ -1,0 +1,53 @@
+const projects = {
+ ad:{title:"Active Directory home lab",label:"SYSTEMS · LAB PROJECT",description:"A virtual Windows domain environment built to understand how organizational computers, identities and network services work together.",tasks:["Created Windows Server 2022 and Windows 11 virtual machines in VirtualBox.","Installed Active Directory Domain Services and configured the domain controller.","Configured DNS forward and reverse lookup zones, tested name resolution and joined the Windows 11 client to the domain.","Verified a DHCP reservation and checked applied Group Policy on the client.","Moved both machines to a shared VirtualBox NAT Network and verified external connectivity."],tools:"Windows Server 2022, Windows 11, Active Directory, DNS, VirtualBox",learning:"Domain joining, DNS troubleshooting, virtual network configuration and the relationship between identity and infrastructure."},
+ bi:{title:"Real estate performance reporting",label:"DATA ANALYSIS · WORKPLACE PROJECT",description:"Operational reporting that helps management understand property sales, customer collections, outstanding balances and overall performance. The cover graphic is illustrative and does not display confidential company figures.",tasks:["Cleaned and organized real estate transaction and customer data.","Created measures for revenue, payments received, outstanding balances and payment completion.","Developed monthly and quarterly reporting views and identified high-performing products and salespeople.","Used dashboards and reports to communicate trends and management KPIs."],tools:"Power BI, Excel, SQL Server, Microsoft Dynamics NAV 2018",learning:"Data preparation, KPI design, dashboard development and communication of business performance."},
+ aws:{title:"Windows Server on AWS",label:"CLOUD · LAB PROJECT",description:"A hands-on cloud lab using a Windows Server EC2 instance to explore server configuration, domain services and remote access.",tasks:["Created an AWS EC2 Windows Server instance.","Promoted the server to a domain controller and configured its DNS zones.","Tested domain name resolution and investigated DNS configuration warnings.","Configured OpenSSH and investigated remote connection issues using security groups and connection tests."],tools:"AWS EC2, Windows Server, Active Directory, DNS, OpenSSH, PowerShell",learning:"Cloud-hosted server administration, remote connectivity, DNS troubleshooting and the importance of controlled network access."},
+ hr:{title:"Searchable employee directory",label:"DATA ANALYSIS · PROTOTYPE",description:"A practical Excel prototype designed to help HR find employee information and display a corresponding photo without manually searching the entire data sheet.",tasks:["Planned an employee data collection form and central Excel dataset.","Built a searchable lookup view using dummy employee information.","Tested formula references across worksheets and linked the photo display to the selected employee.","Documented the workflow for future use with authorized HR data."],tools:"Excel, Google Forms workflow, lookup formulas, linked picture references",learning:"Lookup logic, cross-sheet references, practical workflow design and responsible handling of employee information."}
+};
+const dialog = document.querySelector("#project-modal");
+let opener;
+function displayProject(key, trigger) {
+ const p = projects[key]; if (!p) return;
+ opener = trigger;
+ const report = document.querySelector("#lab-link");
+ report.hidden = !["ad", "aws"].includes(key);
+ report.href = key === "aws" ? "aws-ec2.html" : "active-directory.html";
+ report.textContent = key === "aws" ? "Read the AWS lab report ↗" : "Read the lab report with 5 screenshots ↗";
+ document.querySelector("#modal-label").textContent = p.label;
+ document.querySelector("#modal-title").textContent = p.title;
+ document.querySelector("#modal-description").textContent = p.description;
+ const ul = document.querySelector("#modal-tasks"); ul.replaceChildren();
+ p.tasks.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li)});
+ document.querySelector("#modal-tools").textContent=p.tools;
+ document.querySelector("#modal-learning").textContent=p.learning;
+ dialog.showModal();document.body.style.overflow="hidden";
+}
+document.querySelectorAll("[data-project]").forEach(button=>button.addEventListener("click",()=>displayProject(button.dataset.project,button)));
+document.querySelector("#close-modal").addEventListener("click",()=>dialog.close());
+document.querySelector("#done-modal").addEventListener("click",()=>dialog.close());
+dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
+dialog.addEventListener("close",()=>{document.body.style.overflow="";opener?.focus()});
+const filters = [...document.querySelectorAll("[data-filter]")];
+filters.forEach(button=>button.addEventListener("click",()=>{
+ filters.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+ document.querySelectorAll(".project").forEach(p=>p.hidden=button.dataset.filter!=="all"&&p.dataset.category!==button.dataset.filter);
+}));
+const menu=document.querySelector(".menu-button"),nav=document.querySelector("#main-nav");
+function closeMenu(){nav.classList.remove("open");menu.setAttribute("aria-expanded","false")}
+menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.setAttribute("aria-expanded",String(open))});
+nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",closeMenu));
+window.matchMedia("(min-width:651px)").addEventListener("change",e=>{if(e.matches)closeMenu()});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav.classList.contains("open")) {
+    closeMenu();
+    menu.focus();
+  }
+});
+function dismissOutsideMenu(event) {
+  if (nav.classList.contains("open") && !nav.contains(event.target) && !menu.contains(event.target)) {
+    closeMenu();
+  }
+}
+document.addEventListener("focusin", dismissOutsideMenu);
+document.addEventListener("pointerdown", dismissOutsideMenu);
