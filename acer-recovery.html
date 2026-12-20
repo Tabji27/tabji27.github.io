@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows Startup Failure and Data Recovery | Joel Elisha Tabji</title>
+<meta name="description" content="A workplace IT support case study on diagnosing an Acer laptop's startup failure, preserving user documents and identifying a failing hard disk.">
+<link rel="icon" href="tabji-tech.webp"><link rel="stylesheet" href="styles.css?v=20261220-recovery">
+<style>
+.wrap{width:min(810px,90%);margin:auto}header{background:var(--navy);color:white;padding:25px 0 36px}nav,footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav strong{display:flex;align-items:center;gap:10px}nav img{border-radius:8px}nav a,.topic{color:var(--teal)}.topic{margin:40px 0 12px;font-size:13px;font-weight:bold;letter-spacing:1.4px}
+header h1{font-size:clamp(33px,5vw,53px);line-height:1.08;letter-spacing:-1.4px;margin:0 0 18px;color:white}
+header p{font-size:18px;color:#dae9ef;margin:0}main{font-size:17px}section{margin:38px 0}h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.65px;line-height:1.18;margin:0 0 14px}h2 span{font-size:15px;display:block;margin-bottom:9px;color:#146250}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px;background:#e3eee9;border-radius:14px;padding:20px;margin:24px 0}dt{font-size:14px;font-weight:bold;color:#155441}dd{margin:4px 0 0;font-size:16px}
+figure{margin:22px 0 30px;background:white;border:1px solid #cfddd7;border-radius:13px;overflow:hidden;break-inside:avoid}
+figure a{display:block;padding:15px 15px 0;text-align:center}figure a:focus-visible{outline-offset:-4px}figure img{display:block;max-width:100%;height:auto;margin:auto}figure a span{display:block;color:#11644e;text-align:right;font-size:14px;margin:8px 0;text-decoration:underline}figcaption{padding:14px 18px;font-size:16px;background:#eaf1ee}code{overflow-wrap:anywhere;font-size:.92em}pre{white-space:pre-wrap;padding:16px;background:#132d3c;color:#aff5dc;border-radius:10px;font-size:16px}footer{padding:24px 0;border-top:1px solid #becfc7}footer a{color:#105a49;font-weight:bold}nav a:hover,footer a:hover{text-decoration:underline}
+figure img{background:#0d0d0d} .result{padding:18px 22px;border-left:4px solid #146250;background:#e3eee9} .result p{margin:5px 0} </style>
+<style>.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px;margin:24px 0}.status-grid div{padding:16px;background:#e3eee9;border-radius:10px}.status-grid small{display:block;font-size:13px;font-weight:bold;color:#155441}.status-grid strong{display:block;font-size:22px;margin-top:4px}.pending{border-left-color:#996319;background:#f5ebd9}.note{font-size:15px;color:var(--slate)}</style></head>
+<body><header><div class="wrap"><nav><strong><img src="tabji-tech.webp" width="38" height="38" alt="">Tabji27</strong><a href="./#projects">← Back to projects</a></nav>
+<p class="topic">IT SUPPORT &nbsp; / &nbsp; WORKPLACE CASE STUDY</p>
+<h1>Windows startup failure and data recovery</h1>
+<p>An Acer laptop repeatedly entered Preparing Automatic Repair. My priority was to preserve the owner’s documents and find the cause before attempting Windows repair.</p></div></header>
+<main class="wrap">
+<dl><div><dt>Device</dt><dd>Acer laptop<br>UEFI firmware</dd></div><div><dt>Environment</dt><dd>Windows Recovery Environment<br>Command Prompt</dd></div><div><dt>Case documented</dt><dd>December 2026</dd></div></dl>
+<section><h2>Initial investigation</h2>
+<p>The owner reported that the laptop had been slow to start. It displayed the Acer logo and repeatedly entered Automatic Repair. I checked the BIOS and confirmed that the internal drive was still detected.</p>
+<p>The Windows installation USB did not appear in the F12 boot menu, although another computer could read its Windows setup files. UEFI boot compatibility was a possible explanation, but I did not establish the cause of that USB issue. I used the built-in Automatic Repair advanced options to open Command Prompt instead.</p></section>
+<section><h2>Identify the partitions and preserve files</h2>
+<p>I checked the available volumes before copying anything. Recovery environments can assign different drive letters from the running operating system.</p>
+<pre><code>diskpart
+list volume
+exit</code></pre>
+<p>The Windows partition was accessible and a separate backup destination was available. I used Robocopy to copy documents. An initial copy failed because command switches had been joined together; I corrected their spacing and ran the copy again.</p>
+<p class="note">The command below preserves the original switches but uses generic paths to protect the owner’s information.</p>
+<pre><code>robocopy "C:\Users\User\Documents" "E:\Backup\Documents" /E /R:0 /W:0 /XJ</code></pre>
+<p><code>/E</code> includes subdirectories; <code>/R:0</code> and <code>/W:0</code> prevent automatic retry attempts and wait time; <code>/XJ</code> excludes junction points.</p>
+<div class="status-grid"><div><small>Files copied</small><strong>120</strong></div><div><small>Data copied</small><strong>73.30 MB</strong></div><div><small>Copy failures</small><strong>0</strong></div></div>
+<p>These figures came from one documented Robocopy result. The backup was reported complete, but the records do not independently confirm that every folder or cloud-synced file was captured.</p></section>
+<section><h2>Diagnose the root cause</h2>
+<p>I read the startup repair log and checked the internal drive status. Both results supported a physical storage failure rather than only a damaged Windows installation.</p>
+<pre><code>type C:\Windows\System32\LogFiles\Srt\SrtTrail.txt
+wmic diskdrive get model,status</code></pre>
+<dl><div><dt>Startup repair log</dt><dd>Bad hard disk</dd></div><div><dt>WMIC status</dt><dd>Pred Fail (predicted failure)</dd></div></dl>
+<p>The drive being visible in BIOS and the ability to browse partitions did not rule out a failing disk. The two diagnostic results provided stronger evidence of the underlying problem.</p></section>
+<section><h2>Outcome and remaining work</h2>
+<div class="result"><strong>Completed</strong><p>Identified the likely failing storage drive and recorded a successful document copy with zero failures. The overall backup was reported complete.</p></div>
+<div class="result pending" style="margin-top:12px"><strong>Repair pending</strong><p>Windows startup was not restored during the documented session. Backup completeness, physical drive replacement, operating system installation and file restoration were not confirmed.</p></div>
+<p>The documented next steps were to verify the backup, check any synced cloud files with the owner, confirm a compatible replacement drive, and restore and test the system after installation. The original drive should be retained until the restored files and applications have been checked.</p></section>
+<section><h2>Lessons learned</h2>
+<p>I learned to separate partition visibility from physical drive health, prioritize data preservation over repeated repair attempts, and confirm a diagnosis using more than one source. I also learned why accurate command syntax and a documented copy summary matter when recovering user files.</p>
+<p class="note">This case study is based on my December 2026 work documentation. Personal details and original file paths have been omitted; the command excerpts are anonymised and no unverified screenshots are presented.</p></section>
+</main><footer><div class="wrap"><a href="./#projects">← All projects</a><span>Joel Elisha Tabji</span></div></footer></body></html>
