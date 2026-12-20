@@ -30,5 +30,6 @@ nslookup -type=SRV _ldap._tcp.dc._msdcs.dc01.local</code></pre><figure><a href="
 <pre><code>gpupdate /force
 gpresult /r /scope computer</code></pre><figure><a href="lab/policy.png"><img src="lab/policy.png" width="669" height="556" alt="Applied policies include TabTech Computer Security Policy and Default Domain Policy"><span>Open full image ↗</span></a><figcaption>WIN11 listed both policies as applied. I had not yet timed an actual screen lock, so that behaviour remained unverified.</figcaption></figure></section><section><h2><span>04 &nbsp; / &nbsp; NETWORK ACCESS</span>Keeping domain services working</h2>
 <p>I later moved both machines to a shared VirtualBox NAT Network. I disabled VirtualBox DHCP so Windows Server continued assigning addresses. Both machines passed external connectivity checks and the client retained domain trust.</p>
+<p><a class="lab-link" href="virtualbox-network.html">Read the full VirtualBox networking lab report ↗</a></p>
 <p><strong>What I took away:</strong> I now test the specific service a computer needs. Resolving a hostname, finding a domain controller and applying a policy each require a separate check.</p></section></main>
 <footer><div class="wrap"><a href="./#projects">← All projects</a><span>Joel Elisha Tabji</span></div></footer></body></html>
